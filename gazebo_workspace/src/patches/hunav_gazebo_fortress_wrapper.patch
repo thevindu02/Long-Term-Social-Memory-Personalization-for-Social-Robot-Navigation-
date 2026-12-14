@@ -1,3 +1,19 @@
+diff --git a/include/hunav_gazebo_fortress_wrapper/HuNavSystemPlugin_fortress.h b/include/hunav_gazebo_fortress_wrapper/HuNavSystemPlugin_fortress.h
+index b06dd92..2462f81 100644
+--- a/include/hunav_gazebo_fortress_wrapper/HuNavSystemPlugin_fortress.h
++++ b/include/hunav_gazebo_fortress_wrapper/HuNavSystemPlugin_fortress.h
+@@ -135,6 +135,11 @@ private:
+   //rclcpp::Client<hunav_msgs::srv::MoveAgent>::SharedPtr rosSrvClient_;
+   rclcpp::Client<hunav_msgs::srv::GetAgents>::SharedPtr rosSrvGetAgentsClient_;
+   rclcpp::Client<hunav_msgs::srv::ResetAgents>::SharedPtr rosSrvResetClient_;
++  rclcpp::Service<hunav_msgs::srv::ResetAgents>::SharedPtr rosSrvEpisodeResetServer_;
++
++  bool pendingReset_{false};
++  hunav_msgs::msg::Agents pendingResetAgents_;
++  hunav_msgs::msg::Agent pendingResetRobot_;
+ 
+   /// ROS Subscriber
+   // rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr goal_sub;
 diff --git a/src/HuNavActorPlugin_fortress.cpp b/src/HuNavActorPlugin_fortress.cpp
 index 0c0dee2..04ab7cb 100644
 --- a/src/HuNavActorPlugin_fortress.cpp
@@ -57,10 +73,29 @@ index 0c0dee2..04ab7cb 100644
      }
      //updateGazeboPedestrians(_ecm, _info, updated_agents);
 diff --git a/src/HuNavSystemPlugin_fortress.cpp b/src/HuNavSystemPlugin_fortress.cpp
-index 426261f..0d093a1 100644
+index 426261f..91e5838 100644
 --- a/src/HuNavSystemPlugin_fortress.cpp
 +++ b/src/HuNavSystemPlugin_fortress.cpp
-@@ -676,9 +676,14 @@ void HuNavSystemPluginIGN::getObstacles(const gz::sim::EntityComponentManager& _
+@@ -191,6 +191,18 @@ void HuNavSystemPluginIGN::Configure(const gz::sim::Entity& _entity, const std::
+ 
+   rosSrvResetClient_ = this->rosnode_->create_client<hunav_msgs::srv::ResetAgents>("reset_agents");
+ 
++  rosSrvEpisodeResetServer_ = this->rosnode_->create_service<hunav_msgs::srv::ResetAgents>(
++    "/hunav_reset_episode",
++    [this](
++      const std::shared_ptr<hunav_msgs::srv::ResetAgents::Request> req,
++      std::shared_ptr<hunav_msgs::srv::ResetAgents::Response> resp)
++    {
++      this->pendingResetAgents_ = req->current_agents;
++      this->pendingResetRobot_ = req->robot;
++      this->pendingReset_ = true;
++      resp->ok = true;
++    });
++
+   // Initiate the agents and the robot
+   try
+   {
+@@ -676,9 +688,14 @@ void HuNavSystemPluginIGN::getObstacles(const gz::sim::EntityComponentManager& _
          if (geometry->Data().Type() == sdf::GeometryType::BOX)
          {
            auto box = geometry->Data().BoxShape();
@@ -77,7 +112,7 @@ index 426261f..0d093a1 100644
            );
          }
          else if (geometry->Data().Type() == sdf::GeometryType::SPHERE)
-@@ -726,34 +731,6 @@ void HuNavSystemPluginIGN::getObstacles(const gz::sim::EntityComponentManager& _
+@@ -726,34 +743,6 @@ void HuNavSystemPluginIGN::getObstacles(const gz::sim::EntityComponentManager& _
            pedestrians_[p.first].closest_obs.push_back(point);
          }
        }
@@ -112,7 +147,89 @@ index 426261f..0d093a1 100644
      }
      firstObstaclePrint_ = false;
  
-@@ -1328,7 +1305,7 @@ void HuNavSystemPluginIGN::PreUpdate(const gz::sim::UpdateInfo& _info, gz::sim::
+@@ -1277,6 +1266,81 @@ void HuNavSystemPluginIGN::PreUpdate(const gz::sim::UpdateInfo& _info, gz::sim::
+   {
+     initializeAgents(_ecm);
+   }
++
++  rclcpp::spin_some(this->rosnode_);
++  if (pendingReset_ && agentsInitialized_)
++  {
++    auto simSec = std::chrono::duration_cast<std::chrono::seconds>(_info.simTime);
++    auto simNsec = std::chrono::duration_cast<std::chrono::nanoseconds>(_info.simTime - simSec);
++    builtin_interfaces::msg::Time ros_now;
++    ros_now.sec = static_cast<int32_t>(simSec.count());
++    ros_now.nanosec = static_cast<uint32_t>(simNsec.count());
++
++    hunav_msgs::msg::Agents reset_msg;
++    reset_msg.header.frame_id = globalFrame_;
++    reset_msg.header.stamp = ros_now;
++
++    for (const auto & req_ag : pendingResetAgents_.agents)
++    {
++      auto entity = _ecm.EntityByComponents(gz::sim::components::Name(req_ag.name));
++      if (!entity || pedestrians_.find(entity) == pedestrians_.end())
++      {
++        continue;
++      }
++      auto & ped = pedestrians_[entity];
++      ped.position = req_ag.position;
++      ped.yaw = req_ag.yaw;
++      ped.velocity.linear.x = 0.0;
++      ped.velocity.linear.y = 0.0;
++      ped.velocity.angular.z = 0.0;
++      ped.linear_vel = 0.0;
++      ped.angular_vel = 0.0;
++      if (req_ag.desired_velocity > 0.01f) {
++        ped.desired_velocity = req_ag.desired_velocity;
++      }
++      if (req_ag.goal_radius > 0.01f) {
++        ped.goal_radius = req_ag.goal_radius;
++      }
++      if (!req_ag.goals.empty()) {
++        ped.goals = req_ag.goals;
++      }
++      if (req_ag.behavior.type > 0) {
++        ped.behavior = req_ag.behavior;
++      }
++      ped.cyclic_goals = req_ag.cyclic_goals;
++
++      gz::math::Pose3d actorPose;
++      actorPose.Pos().X(ped.position.position.x);
++      actorPose.Pos().Y(ped.position.position.y);
++      actorPose.Pos().Z(0.8);
++      actorPose.Rot() = ignition::math::Quaterniond(0.0, 0.0, ped.yaw);
++
++      auto trajPoseComp = _ecm.Component<gz::sim::components::TrajectoryPose>(entity);
++      if (trajPoseComp) {
++        *trajPoseComp = gz::sim::components::TrajectoryPose(actorPose);
++        _ecm.SetChanged(entity, gz::sim::components::TrajectoryPose::typeId, gz::sim::ComponentState::OneTimeChange);
++      }
++      auto wpose = _ecm.Component<gz::sim::components::WorldPose>(entity);
++      if (wpose) {
++        wpose->Data() = actorPose;
++        _ecm.SetChanged(entity, gz::sim::components::WorldPose::typeId, gz::sim::ComponentState::OneTimeChange);
++      }
++      reset_msg.agents.push_back(ped);
++    }
++
++    getRobotState(_ecm, 0.01);
++    if (rosSrvResetClient_->service_is_ready()) {
++      auto resetReq = std::make_shared<hunav_msgs::srv::ResetAgents::Request>();
++      resetReq->robot = robotAgent_;
++      resetReq->current_agents = reset_msg;
++      auto resetFut = rosSrvResetClient_->async_send_request(resetReq);
++      rclcpp::spin_until_future_complete(this->rosnode_, resetFut, std::chrono::milliseconds(1000));
++    }
++    reset_ = true;
++    pendingReset_ = false;
++    lastUpdate_ = _info.simTime;
++    return;
++  }
+   
+   // Time delta
+   std::chrono::duration<double> dtDuration = _info.simTime - lastUpdate_;
+@@ -1328,7 +1392,7 @@ void HuNavSystemPluginIGN::PreUpdate(const gz::sim::UpdateInfo& _info, gz::sim::
    builtin_interfaces::msg::Time ros_time;
    ros_time.sec = static_cast<int32_t>(simTime.count());
    ros_time.nanosec = static_cast<uint32_t>(simTimeNsec.count());
@@ -121,7 +238,7 @@ index 426261f..0d093a1 100644
    std::vector<hunav_msgs::msg::Agent> vector;
    vector.reserve(pedestrians_.size()); // Reserve space to avoid multiple allocations
    for (const auto& pair : pedestrians_)
-@@ -1370,6 +1347,10 @@ void HuNavSystemPluginIGN::PreUpdate(const gz::sim::UpdateInfo& _info, gz::sim::
+@@ -1370,6 +1434,10 @@ void HuNavSystemPluginIGN::PreUpdate(const gz::sim::UpdateInfo& _info, gz::sim::
        auto agents = updated_agents.agents;
        for (const auto& a : agents)
        {

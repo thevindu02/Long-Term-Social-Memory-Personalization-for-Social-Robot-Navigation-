@@ -6,7 +6,8 @@ MODE=${2:-baseline}
 RUN_ID=${3:-run_1}
 SEED=${4:-42}
 JITTER=${5:-0.0}
-TIMEOUT=${6:-135}
+TIMEOUT=${6:-90}
+EXTRA_ARGS="${@:7}"
 
 source /opt/ros/humble/setup.bash
 source /home/rosdev/gazebo_workspace/install/setup.bash
@@ -18,13 +19,13 @@ pkill -9 -f 'ruby' || true
 pkill -9 -f 'parameter_bridge' || true
 pkill -9 -f 'component_container' || true
 pkill -9 -f 'hunav' || true
-rm -rf /home/rosdev/gazebo_workspace/sim_record
+pkill -9 -f 'proxemic_speed_governor' || true
 sleep 2
 
 CONFIG_FILE="scenario_${SCENARIO}.yaml"
-echo "=== 2. Launching Gazebo & Nav2 (Scenario: ${SCENARIO}, Config: ${CONFIG_FILE}) Headless ==="
+echo "=== 2. Launching Gazebo & Nav2 (Scenario: ${SCENARIO}, Config: ${CONFIG_FILE}, record_sim:=False) ==="
 export RCUTILS_CONSOLE_OUTPUT_FORMAT="[{time}] [{name}] [{severity}]: {message}"
-ros2 launch social_nav_env hunav_env_launch.py headless:=True configuration_file:=${CONFIG_FILE} > /tmp/sim_launch.log 2>&1 &
+ros2 launch social_nav_env hunav_env_launch.py headless:=True record_sim:=False configuration_file:=${CONFIG_FILE} > /tmp/sim_launch.log 2>&1 &
 SIM_PID=$!
 
 cleanup() {
@@ -36,7 +37,7 @@ cleanup() {
     pkill -9 -f 'parameter_bridge' || true
     pkill -9 -f 'component_container' || true
     pkill -9 -f 'hunav' || true
-    rm -rf /home/rosdev/gazebo_workspace/sim_record
+    pkill -9 -f 'proxemic_speed_governor' || true
 }
 trap cleanup EXIT
 
@@ -48,4 +49,5 @@ python3 -u /home/rosdev/gazebo_workspace/run_scenario_episode.py \
     --seed "${SEED}" \
     --jitter "${JITTER}" \
     --timeout "${TIMEOUT}" \
-    --output-dir "/home/rosdev/gazebo_workspace/evaluation_results"
+    --output-dir "/home/rosdev/gazebo_workspace/evaluation_results" \
+    ${EXTRA_ARGS}

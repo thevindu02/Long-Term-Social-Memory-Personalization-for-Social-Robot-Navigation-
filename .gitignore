@@ -29,3 +29,6 @@ gazebo_workspace/src/lightsfm/
 gazebo_workspace/src/people/
 gazebo_workspace/evaluation_results/*.mp4
 gazebo_workspace/evaluation_results/*.gif
+gazebo_workspace/evaluation_results/video_frames/
+gazebo_workspace/.git_commit
+gazebo_workspace/.pytest_cache/

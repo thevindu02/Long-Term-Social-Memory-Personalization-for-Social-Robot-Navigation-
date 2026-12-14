@@ -7,19 +7,21 @@ one or all comfort profiles (Sensitive, Balanced, Tolerant).
 from typing import List, Tuple, Dict, Any, Optional
 from dataclasses import dataclass, asdict
 import math
+import os
 import subprocess
 
 from .signals import (
     compute_distance,
     check_contact,
     compute_approach_speed,
+    compute_approach_bearing,
     compute_polyline_length,
     compute_detour_ratio,
     compute_angular_deviation,
     project_point_to_polyline,
     wrap_to_pi,
 )
-from .profiles import ComfortProfile, PROFILES, get_profile
+from .profiles import ComfortProfile, PROFILES, LITERATURE_PROFILES, ALL_PROFILES, get_profile
 
 @dataclass
 class TimeSample:
@@ -27,6 +29,7 @@ class TimeSample:
     robot_pos: Tuple[float, float]        # (x, y) ground truth
     robot_vel: Tuple[float, float]        # (vx, vy)
     human_states: Dict[str, Dict[str, Any]] # agent_name -> {'pos': (x,y), 'vel': (vx,vy), 'heading': rad}
+    amcl_pos: Optional[Tuple[float, float]] = None  # (x, y) AMCL localization estimate if available
 
 @dataclass
 class HumanEvaluationResult:
@@ -50,6 +53,10 @@ class HumanEvaluationResult:
     approach_violated: bool
     contact_violated: bool
     overall_violated: bool
+    frontal_interaction_time: float = 0.0
+    oblique_interaction_time: float = 0.0
+    rear_interaction_time: float = 0.0
+    bearing_at_min_dist_deg: Optional[float] = None
 
 @dataclass
 class EpisodeSummary:
@@ -70,16 +77,40 @@ class EpisodeSummary:
     overall_episode_violated: bool
 
 def get_git_commit_hash() -> str:
-    """Retrieves current git commit hash if available."""
-    try:
-        out = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"],
-            stderr=subprocess.DEVNULL,
-            text=True
-        ).strip()
-        return out
-    except Exception:
-        return "unknown"
+    """Retrieves current git commit hash from env, git CLI, or .git_commit stamp."""
+    env_hash = os.environ.get("GIT_COMMIT", "").strip()
+    if env_hash and env_hash != "unknown":
+        return env_hash
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    ws_dir = os.path.dirname(here)
+    for cwd in (ws_dir, os.path.dirname(ws_dir), os.getcwd()):
+        try:
+            out = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"],
+                cwd=cwd,
+                stderr=subprocess.DEVNULL,
+                text=True
+            ).strip()
+            if out:
+                return out
+        except Exception:
+            pass
+
+    for stamp in (
+        os.path.join(ws_dir, ".git_commit"),
+        "/home/rosdev/gazebo_workspace/.git_commit",
+    ):
+        if os.path.exists(stamp):
+            try:
+                with open(stamp) as f:
+                    val = f.read().strip()
+                if val:
+                    return val
+            except Exception:
+                pass
+
+    return "unknown"
 
 def extract_smoothed_motion_headings(
     samples: List[TimeSample],
@@ -206,6 +237,10 @@ class TrajectoryEvaluator:
             app_violation_samples = 0
             angular_violation_time = 0.0
             angular_violation_samples = 0
+            frontal_time = 0.0
+            oblique_time = 0.0
+            rear_time = 0.0
+            bearing_at_min_dist: Optional[float] = None
 
             actual_polyline: List[Tuple[float, float]] = []
             max_ang_dev = 0.0
@@ -230,8 +265,21 @@ class TrajectoryEvaluator:
 
                 # 1. Proxemics & Contact
                 dist = compute_distance(s.robot_pos, h_pos)
+                spd, smoothed_heading, is_valid_speed = smoothed_headings[idx]
+                eff_heading = smoothed_heading if is_valid_speed else h_data.get('heading', 0.0)
+                bearing_deg, sector = compute_approach_bearing(s.robot_pos, h_pos, eff_heading)
+
                 if dist < min_dist:
                     min_dist = dist
+                    bearing_at_min_dist = bearing_deg
+
+                if dist < self.profile.d_active:
+                    if sector == "frontal":
+                        frontal_time += dt
+                    elif sector == "oblique":
+                        oblique_time += dt
+                    elif sector in ("rear", "lateral_rear"):
+                        rear_time += dt
 
                 if check_contact(dist, self.profile.robot_radius, self.profile.human_radius):
                     contact_events += 1
@@ -255,7 +303,6 @@ class TrajectoryEvaluator:
                     app_violation_samples += 1
 
                 # 3. Angular & Lateral deviation (geometric, gated by d < d_active and speed > 0.10, before goal)
-                spd, smoothed_heading, is_valid_speed = smoothed_headings[idx]
                 at_goal = False
                 if is_corridor and h_pos[0] <= -8.0:
                     at_goal = True
@@ -321,7 +368,11 @@ class TrajectoryEvaluator:
                 proxemics_violated=prox_violated,
                 approach_violated=approach_violated,
                 contact_violated=contact_violated,
-                overall_violated=overall_violated
+                overall_violated=overall_violated,
+                frontal_interaction_time=frontal_time,
+                oblique_interaction_time=oblique_time,
+                rear_interaction_time=rear_time,
+                bearing_at_min_dist_deg=bearing_at_min_dist,
             )
             human_results[name] = res
 
@@ -358,14 +409,41 @@ def score_episode_all_profiles(
     scenario_name: str = "default_scenario",
     seed: Optional[int] = None,
     nav2_params: Optional[Dict[str, Any]] = None,
-    dt_nominal: float = 0.1
+    dt_nominal: float = 0.1,
+    include_literature: bool = False,
 ) -> Dict[str, EpisodeSummary]:
     """
     Offline Multi-Profile Scorer:
-    Evaluates the SAME trajectory against Sensitive, Balanced, and Tolerant profiles.
+    Evaluates the SAME trajectory against configured profiles.
+    By default scores legacy PROFILES (Sensitive, Balanced, Tolerant);
+    set include_literature=True to also score LITERATURE_PROFILES.
     """
+    profile_map = ALL_PROFILES if include_literature else PROFILES
     summaries = {}
-    for p_name, profile in PROFILES.items():
+    for p_name, profile in profile_map.items():
+        evaluator = TrajectoryEvaluator(profile)
+        summaries[p_name] = evaluator.evaluate(
+            samples=samples,
+            nominal_human_paths=nominal_human_paths,
+            scenario_name=scenario_name,
+            seed=seed,
+            nav2_params=nav2_params,
+            dt_nominal=dt_nominal
+        )
+    return summaries
+
+
+def score_episode_literature_profiles(
+    samples: List[TimeSample],
+    nominal_human_paths: Dict[str, List[Tuple[float, float]]],
+    scenario_name: str = "default_scenario",
+    seed: Optional[int] = None,
+    nav2_params: Optional[Dict[str, Any]] = None,
+    dt_nominal: float = 0.1,
+) -> Dict[str, EpisodeSummary]:
+    """Evaluates an episode exclusively against empirically grounded LITERATURE_PROFILES."""
+    summaries = {}
+    for p_name, profile in LITERATURE_PROFILES.items():
         evaluator = TrajectoryEvaluator(profile)
         summaries[p_name] = evaluator.evaluate(
             samples=samples,

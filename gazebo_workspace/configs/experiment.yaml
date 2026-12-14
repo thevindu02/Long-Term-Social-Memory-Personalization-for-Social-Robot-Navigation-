@@ -1,0 +1,57 @@
+# Single source of truth for elder-care social navigation experiments (Step 1 / Gate 1)
+robot:
+  name: simple_robot
+  radius_m: 0.20
+  costmap_footprint_radius_m: 0.22
+  max_vel_x_mps: 0.60
+  min_vel_x_mps: 0.0
+  max_vel_theta_radps: 1.2
+  safety_floor_dist_m: 0.68
+
+human_defaults:
+  radius_m: 0.40
+  contact_distance_m: 0.60
+  active_interaction_dist_m: 3.0
+
+# Controlled per-seed stochasticity bounds (enabled when randomize_seed: true)
+seed_variation:
+  human_pos_jitter_xy_m: 0.15      # Uniform [-0.15, +0.15] m around nominal start (clamped to free space)
+  human_speed_scale_range: [0.85, 1.15]  # Multiplier on nominal max_vel (elderly walking speed variation)
+  robot_start_jitter_xy_m: 0.08    # Uniform [-0.08, +0.08] m around nominal start
+  dispatch_jitter_range_s: [0.0, 1.5]    # Used only if explicit --jitter is negative (< 0)
+
+scenarios:
+  corridor:
+    agent_config_file: scenario_corridor.yaml
+    robot_start: [-9.0, 0.0, 0.0]
+    robot_goal: [9.0, 0.0, 0.0]
+    baseline_park_pose: [0.0, 5.0, 0.0]
+    timeout_sec: 90.0
+    constrained: false
+    humans:
+      agent1:
+        id: 1
+        start: [9.0, 0.0, 3.1415]
+        goal: [-9.0, 0.0]
+        goal_radius: 0.5
+        nominal_speed_mps: 0.45
+        completion_axis: x
+        completion_threshold: -8.0
+        pos_bounds_y: [-1.1, 1.1]
+  doorway:
+    agent_config_file: scenario_doorway.yaml
+    robot_start: [3.0, 0.0, -1.5708]
+    robot_goal: [3.0, -4.0, -1.5708]
+    baseline_park_pose: [0.0, 5.0, 0.0]
+    timeout_sec: 55.0
+    constrained: true
+    humans:
+      agent1:
+        id: 1
+        start: [3.0, -5.0, 1.5708]
+        goal: [3.0, 1.0]
+        goal_radius: 0.5
+        nominal_speed_mps: 0.35
+        completion_axis: y
+        completion_threshold: 0.5
+        pos_bounds_x: [2.85, 3.15]

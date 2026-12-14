@@ -1,0 +1,244 @@
+{
+ "profiles_m": {
+  "CLOSE": 0.77,
+  "ACQ": 0.92,
+  "HALL": 1.2,
+  "STRANGER": 1.35
+ },
+ "speed_thresholds_mps": {
+  "v_low": 0.25,
+  "v_high": 0.38
+ },
+ "episodes": [
+  {
+   "run_id": "corridor_j00",
+   "scenario": "corridor",
+   "min_dist": 0.995,
+   "max_closing_speed": 0.246,
+   "violation_time_s": {
+    "CLOSE": 0.0,
+    "ACQ": 0.0,
+    "HALL": 2.21,
+    "STRANGER": 3.02
+   },
+   "speed_violation_time_s": {
+    "v_low": 0.0,
+    "v_high": 0.0
+   },
+   "interaction_sector_time_s": {
+    "frontal": 1.81,
+    "oblique": 2.21,
+    "side_rear": 4.93,
+    "undefined": 0.0
+   },
+   "bearing_at_min_dist_deg": 99.0
+  },
+  {
+   "run_id": "corridor_j05",
+   "scenario": "corridor",
+   "min_dist": 0.973,
+   "max_closing_speed": 0.247,
+   "violation_time_s": {
+    "CLOSE": 0.0,
+    "ACQ": 0.0,
+    "HALL": 2.31,
+    "STRANGER": 3.22
+   },
+   "speed_violation_time_s": {
+    "v_low": 0.0,
+    "v_high": 0.0
+   },
+   "interaction_sector_time_s": {
+    "frontal": 1.91,
+    "oblique": 2.11,
+    "side_rear": 5.03,
+    "undefined": 0.0
+   },
+   "bearing_at_min_dist_deg": 99.4
+  },
+  {
+   "run_id": "corridor_j10",
+   "scenario": "corridor",
+   "min_dist": 0.979,
+   "max_closing_speed": 0.247,
+   "violation_time_s": {
+    "CLOSE": 0.0,
+    "ACQ": 0.0,
+    "HALL": 2.21,
+    "STRANGER": 3.12
+   },
+   "speed_violation_time_s": {
+    "v_low": 0.0,
+    "v_high": 0.0
+   },
+   "interaction_sector_time_s": {
+    "frontal": 1.81,
+    "oblique": 2.11,
+    "side_rear": 5.03,
+    "undefined": 0.0
+   },
+   "bearing_at_min_dist_deg": 101.0
+  },
+  {
+   "run_id": "corridor_j15",
+   "scenario": "corridor",
+   "min_dist": 0.894,
+   "max_closing_speed": 0.25,
+   "violation_time_s": {
+    "CLOSE": 0.0,
+    "ACQ": 0.8,
+    "HALL": 3.02,
+    "STRANGER": 3.82
+   },
+   "speed_violation_time_s": {
+    "v_low": 0.3,
+    "v_high": 0.0
+   },
+   "interaction_sector_time_s": {
+    "frontal": 2.21,
+    "oblique": 1.71,
+    "side_rear": 5.53,
+    "undefined": 0.0
+   },
+   "bearing_at_min_dist_deg": 107.1
+  },
+  {
+   "run_id": "corridor_j20",
+   "scenario": "corridor",
+   "min_dist": 0.894,
+   "max_closing_speed": 0.25,
+   "violation_time_s": {
+    "CLOSE": 0.0,
+    "ACQ": 0.8,
+    "HALL": 3.12,
+    "STRANGER": 3.82
+   },
+   "speed_violation_time_s": {
+    "v_low": 0.1,
+    "v_high": 0.0
+   },
+   "interaction_sector_time_s": {
+    "frontal": 2.21,
+    "oblique": 1.71,
+    "side_rear": 5.53,
+    "undefined": 0.0
+   },
+   "bearing_at_min_dist_deg": 108.0
+  },
+  {
+   "run_id": "doorway_j00",
+   "scenario": "doorway",
+   "min_dist": 0.389,
+   "max_closing_speed": 0.26,
+   "violation_time_s": {
+    "CLOSE": 2.52,
+    "ACQ": 3.23,
+    "HALL": 4.24,
+    "STRANGER": 4.84
+   },
+   "speed_violation_time_s": {
+    "v_low": 0.91,
+    "v_high": 0.0
+   },
+   "interaction_sector_time_s": {
+    "frontal": 3.63,
+    "oblique": 1.72,
+    "side_rear": 5.25,
+    "undefined": 0.0
+   },
+   "bearing_at_min_dist_deg": 91.7
+  },
+  {
+   "run_id": "doorway_j05",
+   "scenario": "doorway",
+   "min_dist": 0.387,
+   "max_closing_speed": 0.26,
+   "violation_time_s": {
+    "CLOSE": 2.52,
+    "ACQ": 3.23,
+    "HALL": 4.24,
+    "STRANGER": 4.85
+   },
+   "speed_violation_time_s": {
+    "v_low": 1.01,
+    "v_high": 0.0
+   },
+   "interaction_sector_time_s": {
+    "frontal": 3.63,
+    "oblique": 1.72,
+    "side_rear": 5.25,
+    "undefined": 0.0
+   },
+   "bearing_at_min_dist_deg": 97.7
+  },
+  {
+   "run_id": "doorway_j10",
+   "scenario": "doorway",
+   "min_dist": 0.386,
+   "max_closing_speed": 0.26,
+   "violation_time_s": {
+    "CLOSE": 2.52,
+    "ACQ": 3.23,
+    "HALL": 4.24,
+    "STRANGER": 4.84
+   },
+   "speed_violation_time_s": {
+    "v_low": 0.81,
+    "v_high": 0.0
+   },
+   "interaction_sector_time_s": {
+    "frontal": 3.63,
+    "oblique": 1.72,
+    "side_rear": 5.25,
+    "undefined": 0.0
+   },
+   "bearing_at_min_dist_deg": 97.4
+  },
+  {
+   "run_id": "doorway_j15",
+   "scenario": "doorway",
+   "min_dist": 0.65,
+   "max_closing_speed": 0.249,
+   "violation_time_s": {
+    "CLOSE": 2.73,
+    "ACQ": 4.34,
+    "HALL": 6.46,
+    "STRANGER": 7.37
+   },
+   "speed_violation_time_s": {
+    "v_low": 0.0,
+    "v_high": 0.0
+   },
+   "interaction_sector_time_s": {
+    "frontal": 2.93,
+    "oblique": 3.63,
+    "side_rear": 5.95,
+    "undefined": 14.29
+   },
+   "bearing_at_min_dist_deg": 90.7
+  },
+  {
+   "run_id": "doorway_j20",
+   "scenario": "doorway",
+   "min_dist": 0.379,
+   "max_closing_speed": 0.26,
+   "violation_time_s": {
+    "CLOSE": 2.52,
+    "ACQ": 3.23,
+    "HALL": 4.34,
+    "STRANGER": 4.95
+   },
+   "speed_violation_time_s": {
+    "v_low": 1.21,
+    "v_high": 0.0
+   },
+   "interaction_sector_time_s": {
+    "frontal": 3.73,
+    "oblique": 1.72,
+    "side_rear": 5.25,
+    "undefined": 0.0
+   },
+   "bearing_at_min_dist_deg": 92.2
+  }
+ ]
+}

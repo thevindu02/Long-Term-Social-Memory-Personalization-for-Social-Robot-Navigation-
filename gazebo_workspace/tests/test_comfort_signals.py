@@ -24,17 +24,20 @@ from comfort_signals.signals import (
     compute_distance,
     check_contact,
     compute_approach_speed,
+    compute_approach_bearing,
     compute_polyline_length,
     compute_detour_ratio,
     compute_angular_deviation,
     project_point_to_polyline,
     wrap_to_pi,
 )
-from comfort_signals.profiles import PROFILES, get_profile
+from comfort_signals.profiles import PROFILES, LITERATURE_PROFILES, get_profile
 from comfort_signals.evaluator import (
     TimeSample,
     TrajectoryEvaluator,
     score_episode_all_profiles,
+    score_episode_literature_profiles,
+    get_git_commit_hash,
 )
 
 TOL = 1e-6
@@ -344,3 +347,53 @@ def test_multi_profile_offline_evaluation():
     assert sens.total_contact_events == 0
     assert bal.total_contact_events == 0
     assert tol.total_contact_events == 0
+
+
+def test_approach_bearing_sectors():
+    """Verifies frontal, oblique, lateral_rear, and rear bearing classification."""
+    # Human at origin facing +X (heading = 0)
+    b_front, s_front = compute_approach_bearing((2.0, 0.0), (0.0, 0.0), 0.0)
+    assert math.isclose(b_front, 0.0, abs_tol=TOL)
+    assert s_front == "frontal"
+
+    b_oblique, s_oblique = compute_approach_bearing((1.0, 1.0), (0.0, 0.0), 0.0)
+    assert math.isclose(b_oblique, 45.0, abs_tol=TOL)
+    assert s_oblique == "oblique"
+
+    b_lat_rear, s_lat_rear = compute_approach_bearing((-1.0, 1.0), (0.0, 0.0), 0.0)
+    assert math.isclose(b_lat_rear, 135.0, abs_tol=TOL)
+    assert s_lat_rear == "lateral_rear"
+
+    b_rear, s_rear = compute_approach_bearing((-2.0, 0.0), (0.0, 0.0), 0.0)
+    assert math.isclose(abs(b_rear), 180.0, abs_tol=TOL)
+    assert s_rear == "rear"
+
+
+def test_literature_profiles_and_provenance():
+    """Verifies literature-grounded profiles, citations, and non-unknown git commit."""
+    assert set(LITERATURE_PROFILES.keys()) == {"lit_close", "lit_acq", "lit_hall", "lit_stranger"}
+    for prof in LITERATURE_PROFILES.values():
+        assert len(prof.citation) > 10
+
+    # Human walks -X from x=1.20 to x=1.00 (v=-0.40 m/s), robot moves +X from x=0.00 to x=0.15 (v=+0.30 m/s)
+    # Center distance shrinks from 1.20m down to 0.85m (always >= 0.77m, always < 1.35m):
+    # - lit_close (0.77m, 0.38 m/s) -> no prox violation, no speed violation
+    # - lit_stranger (1.35m, 0.25 m/s) -> prox violated AND speed violated, head-on frontal approach
+    samples = [
+        TimeSample(
+            t=i * 0.1,
+            robot_pos=(i * 0.03, 0.0),
+            robot_vel=(0.30, 0.0),
+            human_states={"agent1": {"pos": (1.20 - i * 0.04, 0.0), "vel": (-0.40, 0.0), "heading": math.pi}},
+            amcl_pos=(i * 0.03, 0.01),
+        )
+        for i in range(6)
+    ]
+    lit = score_episode_literature_profiles(samples, {"agent1": [(1.20, 0.0), (1.00, 0.0)]})
+    assert lit["lit_close"].total_proxemics_violation_time == 0.0
+    assert lit["lit_close"].total_approach_violation_time == 0.0
+    assert lit["lit_stranger"].total_proxemics_violation_time > 0.0
+    assert lit["lit_stranger"].total_approach_violation_time > 0.0
+    # Robot at x < human_x while human faces pi (-X) => robot is directly in front of human (frontal)
+    assert lit["lit_stranger"].human_results["agent1"].frontal_interaction_time > 0.0
+    assert get_git_commit_hash() != "unknown"

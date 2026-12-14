@@ -20,6 +20,34 @@ index 1dcd891..87c5a04 100644
  
  
  #add_executable(test_agent_manager src/test_agent_manager_node.cpp)
+diff --git a/hunav_agent_manager/include/hunav_agent_manager/agent_manager.hpp b/hunav_agent_manager/include/hunav_agent_manager/agent_manager.hpp
+index 124d9d2..6fe9008 100644
+--- a/hunav_agent_manager/include/hunav_agent_manager/agent_manager.hpp
++++ b/hunav_agent_manager/include/hunav_agent_manager/agent_manager.hpp
+@@ -88,6 +88,7 @@ public:
+    * @param msg
+    */
+   void updateAllAgents(const hunav_msgs::msg::Agent::SharedPtr robot_msg, const hunav_msgs::msg::Agents::SharedPtr msg);
++  void resetAgents(const hunav_msgs::msg::Agent::SharedPtr robot_msg, const hunav_msgs::msg::Agents::SharedPtr msg);
+   /**
+    * @brief method to update the agents
+    *
+diff --git a/hunav_agent_manager/include/hunav_agent_manager/bt_functions.hpp b/hunav_agent_manager/include/hunav_agent_manager/bt_functions.hpp
+index 7e86722..82180ea 100644
+--- a/hunav_agent_manager/include/hunav_agent_manager/bt_functions.hpp
++++ b/hunav_agent_manager/include/hunav_agent_manager/bt_functions.hpp
+@@ -68,6 +68,11 @@ public:
+     agent_manager_.updateAllAgents(robot, msg);
+   }
+ 
++  void resetAgents(const hunav_msgs::msg::Agent::SharedPtr robot,
++                   const hunav_msgs::msg::Agents::SharedPtr msg) {
++    agent_manager_.resetAgents(robot, msg);
++  }
++
+   void updateAgentsAndRobot(const hunav_msgs::msg::Agents::SharedPtr msg) {
+     agent_manager_.updateAgentsAndRobot(msg);
+   }
 diff --git a/hunav_agent_manager/package.xml b/hunav_agent_manager/package.xml
 index 65ae34d..8cd8e5f 100644
 --- a/hunav_agent_manager/package.xml
@@ -32,3 +60,56 @@ index 65ae34d..8cd8e5f 100644
    <depend>behaviortree_cpp</depend>
    <depend>tf2</depend>
    <depend>tf2_geometry_msgs</depend>
+diff --git a/hunav_agent_manager/src/agent_manager.cpp b/hunav_agent_manager/src/agent_manager.cpp
+index b486665..3fc25c1 100644
+--- a/hunav_agent_manager/src/agent_manager.cpp
++++ b/hunav_agent_manager/src/agent_manager.cpp
+@@ -1519,6 +1519,24 @@ void AgentManager::updateAllAgents(const hunav_msgs::msg::Agent::SharedPtr robot
+   computeForces();
+ }
+ 
++void AgentManager::resetAgents(const hunav_msgs::msg::Agent::SharedPtr robot_msg,
++                               const hunav_msgs::msg::Agents::SharedPtr agents_msg)
++{
++  std::lock_guard<std::mutex> guard(mutex_);
++  agents_.clear();
++  orig_desired_vels_.clear();
++  agents_initialized_ = false;
++  robot_initialized_ = false;
++  agents_received_ = false;
++  robot_received_ = false;
++  header_ = agents_msg->header;
++  initializeRobot(robot_msg);
++  initializeAgents(agents_msg);
++  agents_received_ = true;
++  robot_received_ = true;
++  computeForces();
++}
++
+ void AgentManager::updateAgentsAndRobot(const hunav_msgs::msg::Agents::SharedPtr agents_msg)
+ {
+   std::lock_guard<std::mutex> guard(mutex_);
+diff --git a/hunav_agent_manager/src/bt_node.cpp b/hunav_agent_manager/src/bt_node.cpp
+index edbfacb..5d65ade 100644
+--- a/hunav_agent_manager/src/bt_node.cpp
++++ b/hunav_agent_manager/src/bt_node.cpp
+@@ -462,9 +462,16 @@ namespace hunav
+     auto ro = std::make_shared<hunav_msgs::msg::Agent>(request->robot);
+     auto ag = std::make_shared<hunav_msgs::msg::Agents>(request->current_agents);
+ 
+-    // Update the internal agent states with the
+-    // received data from the simulator
+-    btfunc_.updateAllAgents(ro, ag);
++    RCLCPP_INFO(this->get_logger(), "Resetting %zu HuNav agents and Behavior Trees in-place...", ag->agents.size());
++    publisher_.reset();
++    for (auto & kv : trees_) {
++      kv.second.haltTree();
++    }
++    trees_.clear();
++    btfunc_.resetAgents(ro, ag);
++    initializeBehaviorTrees(request->current_agents);
++    prev_time_ = rclcpp::Time(ag->header.stamp);
++    initialized_ = true;
+     response->ok = true;
+   }
+ 

@@ -165,3 +165,33 @@ def compute_angular_deviation(
     diff = wrap_to_pi(human_heading_rad - nom_tangent)
     ang_dev_deg = abs(math.degrees(diff))
     return (ang_dev_deg, lateral_dist)
+
+
+def compute_approach_bearing(
+    r_robot: Tuple[float, float],
+    r_human: Tuple[float, float],
+    human_heading_rad: float
+) -> Tuple[float, str]:
+    """
+    Computes the signed bearing (deg in [-180, 180]) of the robot in the human's local frame
+    and classifies the approach sector (Dautenhahn et al. 2006; Torta et al. 2013; Neggers et al. 2022):
+      - 'frontal':      |bearing| <= 30 deg  (direct head-on / confrontational cone)
+      - 'oblique':      30 < |bearing| <= 90 deg (front-left / front-right preferred approach sector)
+      - 'lateral_rear': 90 < |bearing| <= 135 deg
+      - 'rear':         |bearing| > 135 deg (behind the person; elevated discomfort per Neggers 2022)
+    """
+    dx = r_robot[0] - r_human[0]
+    dy = r_robot[1] - r_human[1]
+    world_angle = math.atan2(dy, dx)
+    rel_rad = wrap_to_pi(world_angle - human_heading_rad)
+    bearing_deg = math.degrees(rel_rad)
+    abs_deg = abs(bearing_deg)
+    if abs_deg <= 30.0:
+        sector = "frontal"
+    elif abs_deg <= 90.0:
+        sector = "oblique"
+    elif abs_deg <= 135.0:
+        sector = "lateral_rear"
+    else:
+        sector = "rear"
+    return (bearing_deg, sector)

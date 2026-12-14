@@ -2,15 +2,31 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>social_nav_env</name>
-  <version>0.0.1</version>
-  <description>Social navigation proxy environment for ROS 2</description>
-  <maintainer email="user@todo.todo">User</maintainer>
+  <version>0.1.0</version>
+  <description>Elder-care social navigation environment, Nav2 parameters, and identity-aware proxemic actuators</description>
+  <maintainer email="dil.thevi@gmail.com">Thevindu Dilmith</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>nav2_costmap_2d</depend>
+  <depend>nav2_util</depend>
+  <depend>pluginlib</depend>
+  <depend>tf2</depend>
+  <depend>tf2_ros</depend>
+  <depend>tf2_geometry_msgs</depend>
+  <depend>hunav_msgs</depend>
+
   <exec_depend>ros2launch</exec_depend>
+  <exec_depend>rclpy</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
+    <nav2_costmap_2d plugin="${prefix}/proxemic_layer_plugin.xml" />
   </export>
 </package>

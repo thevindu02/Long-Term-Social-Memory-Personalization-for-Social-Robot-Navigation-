@@ -1,0 +1,5 @@
+<library path="proxemic_layer">
+  <class name="social_nav_env::ProxemicLayer" type="social_nav_env::ProxemicLayer" base_class_type="nav2_costmap_2d::Layer">
+    <description>Identity-aware proxemic costmap layer that inflates soft personal-space costs only around humans.</description>
+  </class>
+</library>
