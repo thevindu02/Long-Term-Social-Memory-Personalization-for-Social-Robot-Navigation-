@@ -122,6 +122,11 @@ def generate_launch_description():
         value=[EnvironmentVariable('GZ_SIM_RESOURCE_PATH', default_value=''), ':', my_gazebo_models],
     )
 
+    set_env_pythonpath = SetEnvironmentVariable(
+        name='PYTHONPATH',
+        value=['/home/rosdev/gazebo_workspace:', EnvironmentVariable('PYTHONPATH', default_value='')],
+    )
+
     generated_world = PathJoinSubstitution([
         pkg_social_nav_env,
         'worlds',
@@ -174,6 +179,14 @@ def generate_launch_description():
         ],
     )
 
+    reaction_env_node = Node(
+        package='social_nav_env',
+        executable='reaction_environment_node.py',
+        name='reaction_environment_node',
+        output='screen',
+        parameters=[{'use_sim_time': True}],
+    )
+
     bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
@@ -216,6 +229,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         set_env_gz_resources,
+        set_env_pythonpath,
         declare_arg_world,
         declare_agents_file,
         declare_headless,
@@ -227,6 +241,7 @@ def generate_launch_description():
         ordered_launch_event2,
         hunav_manager_node,
         proxemic_governor_node,
+        reaction_env_node,
         bridge,
         static_tf_lidar,
         static_tf_footprint,

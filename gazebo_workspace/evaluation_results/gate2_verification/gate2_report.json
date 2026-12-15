@@ -1,0 +1,213 @@
+{
+  "analytical_reaction_curves_v024": {
+    "lit_close": {
+      "0.70m": 0.3407,
+      "0.80m": 0.0998,
+      "0.90m": 0.0998,
+      "1.00m": 0.0998,
+      "1.10m": 0.0998,
+      "1.20m": 0.0998,
+      "1.30m": 0.0998,
+      "1.40m": 0.0998,
+      "1.50m": 0.0998
+    },
+    "lit_acq": {
+      "0.70m": 0.9334,
+      "0.80m": 0.6083,
+      "0.90m": 0.1468,
+      "1.00m": 0.0998,
+      "1.10m": 0.0998,
+      "1.20m": 0.0998,
+      "1.30m": 0.0998,
+      "1.40m": 0.0998,
+      "1.50m": 0.0998
+    },
+    "lit_hall": {
+      "0.70m": 0.9998,
+      "0.80m": 0.9986,
+      "0.90m": 0.9879,
+      "1.00m": 0.9002,
+      "1.10m": 0.5,
+      "1.20m": 0.0998,
+      "1.30m": 0.0998,
+      "1.40m": 0.0998,
+      "1.50m": 0.0998
+    },
+    "lit_stranger": {
+      "0.70m": 1.0,
+      "0.80m": 0.9999,
+      "0.90m": 0.9995,
+      "1.00m": 0.9959,
+      "1.10m": 0.9644,
+      "1.20m": 0.7503,
+      "1.30m": 0.2497,
+      "1.40m": 0.0998,
+      "1.50m": 0.0998
+    }
+  },
+  "corridor_episodes": [
+    {
+      "run_id": "gate2_close_s201",
+      "resident_id": "res_close",
+      "hidden_profile": "lit_close",
+      "seed": 201,
+      "dropout_prob": 0.0,
+      "status": "SUCCEEDED",
+      "d_min_m": 1.016,
+      "v_close_max_mps": 0.379,
+      "observed_user_id": "res_close",
+      "id_reliable": true,
+      "is_constrained": false,
+      "ground_truth_reacted": false,
+      "observed_reaction": false,
+      "reaction_cues": [],
+      "max_online_lat_dev_m": 0.136,
+      "max_online_ang_dev_deg": 15.18
+    },
+    {
+      "run_id": "gate2_close_s202",
+      "resident_id": "res_close",
+      "hidden_profile": "lit_close",
+      "seed": 202,
+      "dropout_prob": 0.0,
+      "status": "SUCCEEDED",
+      "d_min_m": 1.006,
+      "v_close_max_mps": 0.379,
+      "observed_user_id": "res_close",
+      "id_reliable": true,
+      "is_constrained": false,
+      "ground_truth_reacted": false,
+      "observed_reaction": false,
+      "reaction_cues": [],
+      "max_online_lat_dev_m": 0.1449,
+      "max_online_ang_dev_deg": 16.52
+    },
+    {
+      "run_id": "gate2_close_s203",
+      "resident_id": "res_close",
+      "hidden_profile": "lit_close",
+      "seed": 203,
+      "dropout_prob": 0.0,
+      "status": "SUCCEEDED",
+      "d_min_m": 0.812,
+      "v_close_max_mps": 0.376,
+      "observed_user_id": "res_close",
+      "id_reliable": true,
+      "is_constrained": false,
+      "ground_truth_reacted": true,
+      "observed_reaction": true,
+      "reaction_cues": [
+        "lateral_sidestep",
+        "heading_swerve",
+        "speed_hesitation"
+      ],
+      "max_online_lat_dev_m": 0.5817,
+      "max_online_ang_dev_deg": 113.95
+    },
+    {
+      "run_id": "gate2_stranger_s201",
+      "resident_id": "res_stranger",
+      "hidden_profile": "lit_stranger",
+      "seed": 201,
+      "dropout_prob": 0.0,
+      "status": "SUCCEEDED",
+      "d_min_m": 0.666,
+      "v_close_max_mps": 0.374,
+      "observed_user_id": "res_stranger",
+      "id_reliable": true,
+      "is_constrained": false,
+      "ground_truth_reacted": true,
+      "observed_reaction": true,
+      "reaction_cues": [
+        "lateral_sidestep",
+        "heading_swerve",
+        "speed_hesitation"
+      ],
+      "max_online_lat_dev_m": 0.6568,
+      "max_online_ang_dev_deg": 177.83
+    },
+    {
+      "run_id": "gate2_stranger_s202",
+      "resident_id": "res_stranger",
+      "hidden_profile": "lit_stranger",
+      "seed": 202,
+      "dropout_prob": 0.0,
+      "status": "SUCCEEDED",
+      "d_min_m": 1.309,
+      "v_close_max_mps": 0.375,
+      "observed_user_id": "res_stranger",
+      "id_reliable": true,
+      "is_constrained": false,
+      "ground_truth_reacted": true,
+      "observed_reaction": true,
+      "reaction_cues": [
+        "lateral_sidestep",
+        "heading_swerve",
+        "speed_hesitation"
+      ],
+      "max_online_lat_dev_m": 0.5852,
+      "max_online_ang_dev_deg": 97.89
+    },
+    {
+      "run_id": "gate2_stranger_s203",
+      "resident_id": "res_stranger",
+      "hidden_profile": "lit_stranger",
+      "seed": 203,
+      "dropout_prob": 0.0,
+      "status": "SUCCEEDED",
+      "d_min_m": 1.286,
+      "v_close_max_mps": 0.375,
+      "observed_user_id": "res_stranger",
+      "id_reliable": true,
+      "is_constrained": false,
+      "ground_truth_reacted": true,
+      "observed_reaction": true,
+      "reaction_cues": [
+        "lateral_sidestep",
+        "heading_swerve",
+        "speed_hesitation"
+      ],
+      "max_online_lat_dev_m": 0.6017,
+      "max_online_ang_dev_deg": 97.54
+    },
+    {
+      "run_id": "gate2_dropout_fallback",
+      "resident_id": "res_stranger",
+      "hidden_profile": "lit_stranger",
+      "seed": 204,
+      "dropout_prob": 1.0,
+      "status": "SUCCEEDED",
+      "d_min_m": 1.095,
+      "v_close_max_mps": 0.249,
+      "observed_user_id": "unknown",
+      "id_reliable": false,
+      "is_constrained": false,
+      "ground_truth_reacted": true,
+      "observed_reaction": true,
+      "reaction_cues": [
+        "lateral_sidestep",
+        "heading_swerve",
+        "speed_hesitation"
+      ],
+      "max_online_lat_dev_m": 0.5403,
+      "max_online_ang_dev_deg": 88.73
+    }
+  ],
+  "doorway_episode": {
+    "run_id": "gate2_doorway_constrained",
+    "scenario": "doorway",
+    "status": "SUCCEEDED",
+    "d_min_m": 0.468,
+    "observed_user_id": "res_stranger",
+    "context_tag": "doorway",
+    "is_constrained": true,
+    "bottleneck_name": "door_bot_3_narrow",
+    "observed_reaction": true,
+    "reaction_cues": [
+      "physical_contact",
+      "lateral_sidestep",
+      "heading_swerve",
+      "speed_hesitation"
+    ]
+  }
+}

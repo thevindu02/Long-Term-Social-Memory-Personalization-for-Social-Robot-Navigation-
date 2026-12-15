@@ -37,8 +37,10 @@ from comfort_signals.evaluator import (
     score_episode_all_profiles,
     get_git_commit_hash,
 )
-from comfort_signals.signals import check_contact
+from comfort_signals.signals import check_contact, compute_distance
 from episode_sampler import load_experiment_config, sample_episode_variation
+from social_memory.identity_channel import WristbandChannelConfig, WristbandIdentityChannel
+from social_memory.encounter_logger import OnlineEncounterLogger
 
 
 class ScenarioRunner(Node):
@@ -61,6 +63,10 @@ class ScenarioRunner(Node):
             reliability=QoSReliabilityPolicy.RELIABLE,
         )
         self.targets_pub = self.create_publisher(String, "/proxemic_targets", latched)
+        self.hidden_profiles_pub = self.create_publisher(String, "/hunav_hidden_profiles", latched)
+        self.reaction_audit_sub = self.create_subscription(
+            String, "/hunav_reaction_audit", self.reaction_audit_cb, latched
+        )
 
         self.agents_sub = self.create_subscription(Agents, "/human_states", self.agents_cb, 10)
         self.robot_state_sub = self.create_subscription(Agent, "/robot_states", self.robot_state_cb, 10)
@@ -77,6 +83,7 @@ class ScenarioRunner(Node):
         self.current_odom: Optional[Odometry] = None
         self.current_amcl: Optional[PoseWithCovarianceStamped] = None
         self.current_costmap: Optional[OccupancyGrid] = None
+        self.latest_reaction_audit: Optional[Dict[str, Any]] = None
 
         self.reset_episode_buffers()
 
@@ -87,6 +94,13 @@ class ScenarioRunner(Node):
         self.goal_handle = None
         self.nav_done = False
         self.nav_status = "PENDING"
+        self.latest_reaction_audit = None
+
+    def reaction_audit_cb(self, msg: String):
+        try:
+            self.latest_reaction_audit = json.loads(msg.data)
+        except Exception:
+            pass
 
     def agents_cb(self, msg):
         self.current_agents = msg
@@ -158,6 +172,23 @@ class ScenarioRunner(Node):
         self.targets_pub.publish(msg)
         self.spin_sim_seconds(0.3, max_wall_s=3.0)
         print(f"Published /proxemic_targets: {msg.data}", flush=True)
+
+    def configure_environment_reactions(
+        self,
+        enabled: bool,
+        seed: int,
+        hidden_profiles: Optional[Dict[str, Dict[str, Any]]] = None,
+    ):
+        """Sends hidden resident profiles to the separate ReactionEnvironmentNode process."""
+        payload = {
+            "enabled": bool(enabled),
+            "seed": int(seed),
+            "profiles": hidden_profiles or {},
+        }
+        msg = String()
+        msg.data = json.dumps(payload)
+        self.hidden_profiles_pub.publish(msg)
+        self.spin_sim_seconds(0.25, max_wall_s=3.0)
 
     def cancel_active_goal(self):
         if self.goal_handle is not None and not self.nav_done:
@@ -397,6 +428,10 @@ class ScenarioRunner(Node):
         d_hat: float = 0.0,
         v_hat: float = 0.60,
         per_agent_targets: Optional[Dict[str, Dict[str, float]]] = None,
+        preference_reactions_enabled: bool = False,
+        hidden_profiles: Optional[Dict[str, Dict[str, Any]]] = None,
+        id_channel: Optional[WristbandIdentityChannel] = None,
+        memory_lookup: Optional[Dict[str, tuple]] = None,
     ) -> Dict[str, Any]:
         self.cancel_active_goal()
         self.reset_episode_buffers()
@@ -413,6 +448,9 @@ class ScenarioRunner(Node):
         eff_jitter = sampled["jitter"]
         rx0, ry0, ryaw0 = sampled["robot_start"]
         rgx, rgy, rgyaw = sampled["robot_goal"]
+
+        # Disable environment reactions during robot settling/reset
+        self.configure_environment_reactions(enabled=False, seed=seed)
 
         self.publish_proxemic_targets(
             actuator_enabled=actuator_enabled,
@@ -432,9 +470,21 @@ class ScenarioRunner(Node):
                 raise RuntimeError("Nav2 action server not ready")
 
         # Reset HuNav humans right after robot is settled so human starts fresh at t=0!
-        if reset_agents_in_place or randomize_seed:
+        if reset_agents_in_place or randomize_seed or preference_reactions_enabled:
             self.reset_hunav_agents(sampled["humans"])
             self.clear_costmaps()
+
+        if preference_reactions_enabled:
+            self.configure_environment_reactions(
+                enabled=True,
+                seed=seed + 10000,
+                hidden_profiles=hidden_profiles,
+            )
+
+        encounter_logger = OnlineEncounterLogger(default_context=scenario)
+        if id_channel is not None:
+            id_channel.reset(seed=seed + 20000)
+        last_published_targets: Dict[str, Dict[str, float]] = dict(per_agent_targets or {})
 
         t_start_sim = self.get_clock().now().nanoseconds / 1e9
         t_start_wall = time.time()
@@ -476,6 +526,40 @@ class ScenarioRunner(Node):
             if (now_sim - last_sample_sim) >= 0.1:
                 self.record_step(now_sim)
                 last_sample_sim = now_sim
+
+                if self.samples:
+                    latest_s = self.samples[-1]
+                    id_obs_map = {}
+                    targets_changed = False
+                    if id_channel is not None:
+                        for ag_name, hs in latest_s.human_states.items():
+                            d_now = compute_distance(latest_s.robot_pos, hs["pos"])
+                            obs = id_channel.observe(ag_name, d_now)
+                            id_obs_map[ag_name] = obs
+                            if actuator_enabled and memory_lookup is not None:
+                                dh_res, vh_res, _ = id_channel.resolve_navigation_target(obs, memory_lookup)
+                                prev_t = last_published_targets.get(ag_name)
+                                if prev_t is None or abs(prev_t["d_hat"] - dh_res) > 1e-3 or abs(prev_t["v_hat"] - vh_res) > 1e-3:
+                                    last_published_targets[ag_name] = {"d_hat": dh_res, "v_hat": vh_res}
+                                    targets_changed = True
+                        if targets_changed:
+                            msg_t = String()
+                            msg_t.data = json.dumps({
+                                "enabled": True,
+                                "default_d_hat": float(d_hat),
+                                "default_v_hat": float(v_hat),
+                                "agents": last_published_targets,
+                            })
+                            self.targets_pub.publish(msg_t)
+
+                    if mode == "robot_present":
+                        encounter_logger.step(
+                            t_sim=latest_s.t,
+                            robot_pos=latest_s.robot_pos,
+                            robot_vel=latest_s.robot_vel,
+                            human_states=latest_s.human_states,
+                            id_observations=id_obs_map if id_obs_map else None,
+                        )
 
                 if self.current_robot_state and self.current_agents:
                     rx = self.current_robot_state.position.position.x
@@ -525,6 +609,10 @@ class ScenarioRunner(Node):
                 break
 
             rclpy.spin_once(self, timeout_sec=0.02)
+
+        encounter_logger.flush_all()
+        logged_encounters = [rec.to_dict() for rec in encounter_logger.completed_encounters]
+        gt_reaction_audit = self.latest_reaction_audit
 
         mean_rtf = sum(self.rtf_samples) / len(self.rtf_samples) if self.rtf_samples else 1.0
         min_rtf = min(self.rtf_samples) if self.rtf_samples else 1.0
@@ -631,6 +719,8 @@ class ScenarioRunner(Node):
             "first_encounter": first_encounter_pos,
             "human_logging_start_relative": h_start_rel,
             "doorway_interaction": "standoff" if scenario == "doorway" and contact_events == 0 else "pass",
+            "online_encounters": logged_encounters,
+            "ground_truth_reaction_audit": gt_reaction_audit,
             "profiles": {
                 p: {
                     "profile_name": s.profile_name,

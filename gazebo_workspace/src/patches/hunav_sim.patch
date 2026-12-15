@@ -21,22 +21,47 @@ index 1dcd891..87c5a04 100644
  
  #add_executable(test_agent_manager src/test_agent_manager_node.cpp)
 diff --git a/hunav_agent_manager/include/hunav_agent_manager/agent_manager.hpp b/hunav_agent_manager/include/hunav_agent_manager/agent_manager.hpp
-index 124d9d2..6fe9008 100644
+index 124d9d2..41fcba9 100644
 --- a/hunav_agent_manager/include/hunav_agent_manager/agent_manager.hpp
 +++ b/hunav_agent_manager/include/hunav_agent_manager/agent_manager.hpp
-@@ -88,6 +88,7 @@ public:
+@@ -53,6 +53,14 @@ struct agentBehavior
+   double forceFactor = 0.0;
+ };
+ 
++struct AgentReactionOverride
++{
++  bool active = false;
++  double force_scale = 5.0;
++  double speed_scale = 0.50;
++  double lateral_sign = 1.0;
++};
++
+ struct agent
+ {
+   std::string name;
+@@ -88,6 +96,8 @@ public:
     * @param msg
     */
    void updateAllAgents(const hunav_msgs::msg::Agent::SharedPtr robot_msg, const hunav_msgs::msg::Agents::SharedPtr msg);
 +  void resetAgents(const hunav_msgs::msg::Agent::SharedPtr robot_msg, const hunav_msgs::msg::Agents::SharedPtr msg);
++  void setReactionOverridesJson(const std::string & json_payload);
    /**
     * @brief method to update the agents
     *
+@@ -324,6 +334,8 @@ protected:
+   std::unordered_map<int, std::list<sfm::Goal>> override_goals_data_;
+   std::unordered_map<int, float> orig_desired_vels_;
+   std::unordered_map<int, std::chrono::steady_clock::time_point> last_interaction_time_;
++  bool preference_reaction_mode_{false};
++  std::unordered_map<std::string, AgentReactionOverride> reaction_overrides_;
+ };
+ 
+ }  // namespace hunav
 diff --git a/hunav_agent_manager/include/hunav_agent_manager/bt_functions.hpp b/hunav_agent_manager/include/hunav_agent_manager/bt_functions.hpp
-index 7e86722..82180ea 100644
+index 7e86722..d6e3e55 100644
 --- a/hunav_agent_manager/include/hunav_agent_manager/bt_functions.hpp
 +++ b/hunav_agent_manager/include/hunav_agent_manager/bt_functions.hpp
-@@ -68,6 +68,11 @@ public:
+@@ -68,6 +68,15 @@ public:
      agent_manager_.updateAllAgents(robot, msg);
    }
  
@@ -45,9 +70,25 @@ index 7e86722..82180ea 100644
 +    agent_manager_.resetAgents(robot, msg);
 +  }
 +
++  void setReactionOverridesJson(const std::string & json_payload) {
++    agent_manager_.setReactionOverridesJson(json_payload);
++  }
++
    void updateAgentsAndRobot(const hunav_msgs::msg::Agents::SharedPtr msg) {
      agent_manager_.updateAgentsAndRobot(msg);
    }
+diff --git a/hunav_agent_manager/include/hunav_agent_manager/bt_node.hpp b/hunav_agent_manager/include/hunav_agent_manager/bt_node.hpp
+index 8d13bd9..c408655 100644
+--- a/hunav_agent_manager/include/hunav_agent_manager/bt_node.hpp
++++ b/hunav_agent_manager/include/hunav_agent_manager/bt_node.hpp
+@@ -212,6 +212,7 @@ protected:
+   rclcpp::Service<hunav_msgs::srv::MoveAgent>::SharedPtr move_agent_srv_;
+ 
+   rclcpp::Service<hunav_msgs::srv::ResetAgents>::SharedPtr reset_srv_;
++  rclcpp::Subscription<std_msgs::msg::String>::SharedPtr reaction_overrides_sub_;
+ 
+   // Service client to get parameters from hunav_loader
+   rclcpp::Client<hunav_msgs::srv::GetParameters>::SharedPtr get_parameters_client_;
 diff --git a/hunav_agent_manager/package.xml b/hunav_agent_manager/package.xml
 index 65ae34d..8cd8e5f 100644
 --- a/hunav_agent_manager/package.xml
@@ -61,10 +102,129 @@ index 65ae34d..8cd8e5f 100644
    <depend>tf2</depend>
    <depend>tf2_geometry_msgs</depend>
 diff --git a/hunav_agent_manager/src/agent_manager.cpp b/hunav_agent_manager/src/agent_manager.cpp
-index b486665..3fc25c1 100644
+index b486665..68bcbf3 100644
 --- a/hunav_agent_manager/src/agent_manager.cpp
 +++ b/hunav_agent_manager/src/agent_manager.cpp
-@@ -1519,6 +1519,24 @@ void AgentManager::updateAllAgents(const hunav_msgs::msg::Agent::SharedPtr robot
+@@ -1,5 +1,6 @@
+ #include "hunav_agent_manager/agent_manager.hpp"
+ #include "hunav_agent_manager/bt_functions.hpp"
++#include <regex>
+ 
+ namespace hunav
+ {
+@@ -1374,33 +1375,90 @@ void AgentManager::computeForces(int id)
+ {
+   std::vector<sfm::Agent> otherAgents = getSFMAgents();
+ 
+-  utils::Vector2d ob;
+-  if (agents_[id].behavior.state == 1)
++  if (preference_reaction_mode_)
+   {
+-    switch (agents_[id].behavior.type)
+-    {
+-      case hunav_msgs::msg::AgentBehavior::BEH_REGULAR:
+-        // We add the robot as another human agent.
+-        otherAgents.push_back(robot_.sfmAgent);
+-        sfm::SFM.computeForces(agents_[id].sfmAgent, otherAgents);
+-        break;
+-      case hunav_msgs::msg::AgentBehavior::BEH_IMPASSIVE:
+-        // the human treats the robot like an obstacle.
+-        // We add the robot to the obstacles of this agent.
+-        ob.set(robot_.sfmAgent.position.getX(), robot_.sfmAgent.position.getY());
+-        agents_[id].sfmAgent.obstacles1.push_back(ob);
+-        sfm::SFM.computeForces(agents_[id].sfmAgent, otherAgents);
+-        break;
+-      default:
+-        // Compute forces as usual (not taking into account the robot)
+-        sfm::SFM.computeForces(agents_[id].sfmAgent, otherAgents);
++    // Preference-driven reaction mode (Issue S1 fix):
++    // Suppress default blind SFM robot repulsion so unbothered humans walk naturally.
++    // Apply avoidance sidestep + hesitation slowdown ONLY when hidden (d*, v*) reaction fires.
++    if (orig_desired_vels_.find(id) != orig_desired_vels_.end()) {
++      agents_[id].sfmAgent.desiredVelocity = orig_desired_vels_[id];
++    }
++
++    const std::string & ag_name = agents_[id].name;
++    auto ov_it = reaction_overrides_.find(ag_name);
++    const bool reacting = (ov_it != reaction_overrides_.end() && ov_it->second.active);
++
++    const double ax = agents_[id].sfmAgent.position.getX();
++    const double ay = agents_[id].sfmAgent.position.getY();
++    const double rx = robot_.sfmAgent.position.getX();
++    const double ry = robot_.sfmAgent.position.getY();
++    const double dx = ax - rx;
++    const double dy = ay - ry;
++    const double dist = std::hypot(dx, dy);
++
++    if (reacting && orig_desired_vels_.find(id) != orig_desired_vels_.end()) {
++      agents_[id].sfmAgent.desiredVelocity =
++        static_cast<float>(orig_desired_vels_[id] * ov_it->second.speed_scale);
++    }
++
++    // Only treat robot as physical body obstacle if within contact-prevention margin (< 0.65m)
++    if (dist < 0.65) {
++      otherAgents.push_back(robot_.sfmAgent);
++    }
++    sfm::SFM.computeForces(agents_[id].sfmAgent, otherAgents);
++
++    if (reacting && dist < 3.2 && dist > 1e-3) {
++      const double f_scale = ov_it->second.force_scale;
++      const double lat_sign = ov_it->second.lateral_sign;
++      double ref_yaw = agents_[id].sfmAgent.yaw.toRadian();
++      if (!agents_[id].sfmAgent.goals.empty()) {
++        utils::Vector2d gd = agents_[id].sfmAgent.goals.front().center - agents_[id].sfmAgent.position;
++        if (gd.norm() > 0.05) {
++          ref_yaw = std::atan2(gd.getY(), gd.getX());
++        }
++      }
++      const double lnx = -std::sin(ref_yaw) * lat_sign;
++      const double lny = std::cos(ref_yaw) * lat_sign;
++      const double ux = dx / dist;
++      const double uy = dy / dist;
++      utils::Vector2d reactForce(
++        0.50 * f_scale * lnx + 0.30 * f_scale * ux,
++        0.50 * f_scale * lny + 0.30 * f_scale * uy);
++      agents_[id].sfmAgent.forces.socialForce += reactForce;
++      agents_[id].sfmAgent.forces.globalForce += reactForce;
+     }
+     agents_[id].behavior.state = 0;
+   }
+   else
+   {
+-    otherAgents.push_back(robot_.sfmAgent);
+-    sfm::SFM.computeForces(agents_[id].sfmAgent, otherAgents);
++    utils::Vector2d ob;
++    if (agents_[id].behavior.state == 1)
++    {
++      switch (agents_[id].behavior.type)
++      {
++        case hunav_msgs::msg::AgentBehavior::BEH_REGULAR:
++          // We add the robot as another human agent.
++          otherAgents.push_back(robot_.sfmAgent);
++          sfm::SFM.computeForces(agents_[id].sfmAgent, otherAgents);
++          break;
++        case hunav_msgs::msg::AgentBehavior::BEH_IMPASSIVE:
++          // the human treats the robot like an obstacle.
++          // We add the robot to the obstacles of this agent.
++          ob.set(robot_.sfmAgent.position.getX(), robot_.sfmAgent.position.getY());
++          agents_[id].sfmAgent.obstacles1.push_back(ob);
++          sfm::SFM.computeForces(agents_[id].sfmAgent, otherAgents);
++          break;
++        default:
++          // Compute forces as usual (not taking into account the robot)
++          sfm::SFM.computeForces(agents_[id].sfmAgent, otherAgents);
++      }
++      agents_[id].behavior.state = 0;
++    }
++    else
++    {
++      otherAgents.push_back(robot_.sfmAgent);
++      sfm::SFM.computeForces(agents_[id].sfmAgent, otherAgents);
++    }
+   }
+ 
+   bool compute = false;
+@@ -1519,6 +1577,69 @@ void AgentManager::updateAllAgents(const hunav_msgs::msg::Agent::SharedPtr robot
    computeForces();
  }
  
@@ -74,6 +234,7 @@ index b486665..3fc25c1 100644
 +  std::lock_guard<std::mutex> guard(mutex_);
 +  agents_.clear();
 +  orig_desired_vels_.clear();
++  reaction_overrides_.clear();
 +  agents_initialized_ = false;
 +  robot_initialized_ = false;
 +  agents_received_ = false;
@@ -86,14 +247,73 @@ index b486665..3fc25c1 100644
 +  computeForces();
 +}
 +
++void AgentManager::setReactionOverridesJson(const std::string & data)
++{
++  std::lock_guard<std::mutex> guard(mutex_);
++  static const std::regex re_mode("\"mode\"\\s*:\\s*\"(preference|legacy)\"");
++  static const std::regex re_agent(
++    "\"(agent[0-9]+[0-9A-Za-z_]*)\"\\s*:\\s*\\{([^\\{\\}]*)\\}");
++  static const std::regex re_active("\"active\"\\s*:\\s*(true|false)");
++  static const std::regex re_force("\"force_scale\"\\s*:\\s*([-0-9.]+)");
++  static const std::regex re_speed("\"speed_scale\"\\s*:\\s*([-0-9.]+)");
++  static const std::regex re_lat("\"lateral_sign\"\\s*:\\s*([-0-9.]+)");
++
++  std::smatch m;
++  if (std::regex_search(data, m, re_mode)) {
++    preference_reaction_mode_ = (m[1].str() == "preference");
++  }
++  if (!preference_reaction_mode_) {
++    reaction_overrides_.clear();
++    return;
++  }
++
++  reaction_overrides_.clear();
++  for (auto it = std::sregex_iterator(data.begin(), data.end(), re_agent);
++       it != std::sregex_iterator(); ++it)
++  {
++    const std::string ag_name = (*it)[1].str();
++    const std::string body = (*it)[2].str();
++    AgentReactionOverride ov;
++    std::smatch bm;
++    if (std::regex_search(body, bm, re_active)) {
++      ov.active = (bm[1].str() == "true");
++    }
++    if (std::regex_search(body, bm, re_force)) {
++      ov.force_scale = std::stod(bm[1].str());
++    }
++    if (std::regex_search(body, bm, re_speed)) {
++      ov.speed_scale = std::stod(bm[1].str());
++    }
++    if (std::regex_search(body, bm, re_lat)) {
++      ov.lateral_sign = std::stod(bm[1].str());
++    }
++    reaction_overrides_[ag_name] = ov;
++  }
++}
++
  void AgentManager::updateAgentsAndRobot(const hunav_msgs::msg::Agents::SharedPtr agents_msg)
  {
    std::lock_guard<std::mutex> guard(mutex_);
 diff --git a/hunav_agent_manager/src/bt_node.cpp b/hunav_agent_manager/src/bt_node.cpp
-index edbfacb..5d65ade 100644
+index edbfacb..cc0c874 100644
 --- a/hunav_agent_manager/src/bt_node.cpp
 +++ b/hunav_agent_manager/src/bt_node.cpp
-@@ -462,9 +462,16 @@ namespace hunav
+@@ -137,6 +137,14 @@ namespace hunav
+     reset_srv_ = this->create_service<hunav_msgs::srv::ResetAgents>(
+       "reset_agents", std::bind(&BTnode::resetAgentsService, this, _1, _2));
+ 
++    rclcpp::QoS ov_qos(1);
++    ov_qos.transient_local().reliable();
++    reaction_overrides_sub_ = this->create_subscription<std_msgs::msg::String>(
++      "/hunav_reaction_overrides", ov_qos,
++      [this](const std_msgs::msg::String::SharedPtr msg) {
++        this->btfunc_.setReactionOverridesJson(msg->data);
++      });
++
+     if (pub_forces_) {
+       forces_publisher_ = this->create_publisher<visualization_msgs::msg::MarkerArray>(
+         "sfm_forces", 5);
+@@ -462,9 +470,16 @@ namespace hunav
      auto ro = std::make_shared<hunav_msgs::msg::Agent>(request->robot);
      auto ag = std::make_shared<hunav_msgs::msg::Agents>(request->current_agents);
  

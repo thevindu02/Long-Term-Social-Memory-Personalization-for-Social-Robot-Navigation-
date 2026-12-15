@@ -51,6 +51,7 @@ install(DIRECTORY include/
 
 install(PROGRAMS
   scripts/proxemic_speed_governor.py
+  scripts/reaction_environment_node.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
