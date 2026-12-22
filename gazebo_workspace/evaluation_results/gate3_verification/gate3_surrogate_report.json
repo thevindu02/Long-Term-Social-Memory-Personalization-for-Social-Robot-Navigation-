@@ -1,0 +1,95 @@
+{
+  "total_surrogate_episodes": 3600,
+  "wall_time_sec": 13.29,
+  "episodes_per_sec": 270.9,
+  "conditions": {
+    "B0_vanilla": {
+      "steady_state_reaction_rate": 0.9333,
+      "steady_state_mean_sim_duration_s": 30.0
+    },
+    "B0b_balanced": {
+      "steady_state_reaction_rate": 0.5583,
+      "steady_state_mean_sim_duration_s": 30.556
+    },
+    "B0c_cautious": {
+      "steady_state_reaction_rate": 0.1583,
+      "steady_state_mean_sim_duration_s": 31.082
+    },
+    "Rule_Full": {
+      "steady_state_reaction_rate": 0.225,
+      "steady_state_mean_sim_duration_s": 30.894,
+      "profile_recovery": {
+        "lit_close": {
+          "true_d_star": 0.77,
+          "learned_d_hat_mean": 0.896,
+          "abs_err_d_m": 0.126,
+          "true_v_star": 0.38,
+          "learned_v_hat_mean": 0.36,
+          "cold_start_common_area_d_init": 0.954
+        },
+        "lit_acq": {
+          "true_d_star": 0.92,
+          "learned_d_hat_mean": 0.962,
+          "abs_err_d_m": 0.042,
+          "true_v_star": 0.38,
+          "learned_v_hat_mean": 0.36,
+          "cold_start_common_area_d_init": 1.01
+        },
+        "lit_hall": {
+          "true_d_star": 1.2,
+          "learned_d_hat_mean": 1.26,
+          "abs_err_d_m": 0.06,
+          "true_v_star": 0.25,
+          "learned_v_hat_mean": 0.264,
+          "cold_start_common_area_d_init": 1.263
+        },
+        "lit_stranger": {
+          "true_d_star": 1.35,
+          "learned_d_hat_mean": 1.39,
+          "abs_err_d_m": 0.04,
+          "true_v_star": 0.25,
+          "learned_v_hat_mean": 0.234,
+          "cold_start_common_area_d_init": 1.355
+        }
+      }
+    },
+    "B4_Bayes_Full": {
+      "steady_state_reaction_rate": 0.3,
+      "steady_state_mean_sim_duration_s": 31.094,
+      "profile_recovery": {
+        "lit_close": {
+          "true_d_star": 0.77,
+          "learned_d_hat_mean": 0.835,
+          "abs_err_d_m": 0.065,
+          "true_v_star": 0.38,
+          "learned_v_hat_mean": 0.326,
+          "cold_start_common_area_d_init": 0.903
+        },
+        "lit_acq": {
+          "true_d_star": 0.92,
+          "learned_d_hat_mean": 0.915,
+          "abs_err_d_m": 0.005,
+          "true_v_star": 0.38,
+          "learned_v_hat_mean": 0.299,
+          "cold_start_common_area_d_init": 0.97
+        },
+        "lit_hall": {
+          "true_d_star": 1.2,
+          "learned_d_hat_mean": 1.185,
+          "abs_err_d_m": 0.015,
+          "true_v_star": 0.25,
+          "learned_v_hat_mean": 0.227,
+          "cold_start_common_area_d_init": 1.199
+        },
+        "lit_stranger": {
+          "true_d_star": 1.35,
+          "learned_d_hat_mean": 1.335,
+          "abs_err_d_m": 0.015,
+          "true_v_star": 0.25,
+          "learned_v_hat_mean": 0.215,
+          "cold_start_common_area_d_init": 1.322
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "scenario": "corridor",
+  "mode": "robot_present",
+  "run_id": "gate3_gz_res_stranger_r5",
+  "seed": 451,
+  "randomized_seed": true,
+  "sampled_variation": {
+    "scenario": "corridor",
+    "seed": 451,
+    "randomized": true,
+    "robot_start": [
+      -9.0735,
+      -0.0594,
+      0.0
+    ],
+    "robot_goal": [
+      9.0,
+      0.0,
+      0.0
+    ],
+    "baseline_park_pose": [
+      0.0,
+      5.0,
+      0.0
+    ],
+    "jitter": 0.0,
+    "humans": {
+      "agent1": {
+        "id": 1,
+        "start": [
+          9.0703,
+          -0.137,
+          3.1415
+        ],
+        "goal": [
+          -9.0,
+          0.0
+        ],
+        "goal_radius": 0.5,
+        "desired_velocity": 0.3953,
+        "completion_axis": "x",
+        "completion_threshold": -8.0
+      }
+    }
+  },
+  "jitter": 0.0,
+  "git_commit": "6ad3ae93d4248ff3a0d4460ecb0eebf2dddb3a11",
+  "nav2_params": {
+    "max_vel_x": 0.6,
+    "actuator_enabled": true,
+    "d_hat": 1.2,
+    "v_hat": 0.23
+  },
+  "sim_duration": 0.0,
+  "wall_duration": 7.915496826171875e-05,
+  "mean_rtf": 1.0,
+  "min_rtf": 1.0,
+  "min_dist": 18.03177578574866,
+  "contact_events": 0,
+  "first_encounter": null,
+  "human_paths": {
+    "agent1": [
+      [
+        8.958117466615102,
+        -0.13496140001916426
+      ]
+    ]
+  },
+  "samples": [
+    {
+      "t": 377.338,
+      "robot_pos": [
+        -9.0735,
+        -0.0594
+      ],
+      "robot_vel": [
+        0.0,
+        0.0
+      ],
+      "amcl_pos": [
+        -9.081988078257218,
+        -0.0546463549612033
+      ],
+      "human_states": {
+        "agent1": {
+          "pos": [
+            8.958117466615102,
+            -0.13496140001916426
+          ],
+          "vel": [
+            -0.3418326142217154,
+            0.006181828235557463
+          ],
+          "heading": -1.5515036582946777
+        }
+      }
+    }
+  ]
+}

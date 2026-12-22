@@ -22,6 +22,22 @@ from .encounter_logger import (
     EncounterLoggerConfig,
     OnlineEncounterLogger,
 )
+from .memory_store import (
+    UserContextSemanticRecord,
+    UserIdentitySemanticRecord,
+    L1EpisodicStore,
+    HierarchicalSocialMemory,
+)
+from .updaters import (
+    UpdaterConfig,
+    ActionCommand,
+    BasePreferencePolicy,
+    StaticBaselinePolicy,
+    RuleSelfCorrectingUpdater,
+    BayesianPreferenceUpdater,
+    LLMPreferenceUpdater,
+)
+from .surrogate_2d import Fast2DSurrogate, SURROGATE_SCENARIOS
 
 __all__ = [
     "HiddenResidentProfile",
@@ -35,4 +51,17 @@ __all__ = [
     "EncounterRecord",
     "EncounterLoggerConfig",
     "OnlineEncounterLogger",
+    "UserContextSemanticRecord",
+    "UserIdentitySemanticRecord",
+    "L1EpisodicStore",
+    "HierarchicalSocialMemory",
+    "UpdaterConfig",
+    "ActionCommand",
+    "BasePreferencePolicy",
+    "StaticBaselinePolicy",
+    "RuleSelfCorrectingUpdater",
+    "BayesianPreferenceUpdater",
+    "LLMPreferenceUpdater",
+    "Fast2DSurrogate",
+    "SURROGATE_SCENARIOS",
 ]

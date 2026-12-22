@@ -84,10 +84,12 @@ class ScenarioRunner(Node):
         self.current_amcl: Optional[PoseWithCovarianceStamped] = None
         self.current_costmap: Optional[OccupancyGrid] = None
         self.latest_reaction_audit: Optional[Dict[str, Any]] = None
+        self._episode_token: int = 0
 
         self.reset_episode_buffers()
 
     def reset_episode_buffers(self):
+        self._episode_token += 1
         self.samples = []
         self.raw_human_paths = {}
         self.rtf_samples = []
@@ -347,8 +349,9 @@ class ScenarioRunner(Node):
             self.goal_handle = fut.result()
             if self.goal_handle and self.goal_handle.accepted:
                 print("Goal ACCEPTED by Nav2.", flush=True)
+                tok = self._episode_token
                 res_fut = self.goal_handle.get_result_async()
-                res_fut.add_done_callback(self.goal_result_cb)
+                res_fut.add_done_callback(lambda fut, t=tok: self.goal_result_cb(fut, t))
                 return True
             print(f"Goal REJECTED by Nav2 (attempt {attempt+1}/5), retrying...", flush=True)
             self.spin_sim_seconds(0.8, max_wall_s=3.0)
@@ -359,7 +362,9 @@ class ScenarioRunner(Node):
         self.nav_status = "REJECTED"
         return False
 
-    def goal_result_cb(self, future):
+    def goal_result_cb(self, future, token: Optional[int] = None):
+        if token is not None and token != self._episode_token:
+            return
         res = future.result()
         self.nav_done = True
         if res.status == GoalStatus.STATUS_SUCCEEDED:

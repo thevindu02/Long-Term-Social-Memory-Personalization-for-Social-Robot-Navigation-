@@ -1,0 +1,350 @@
+{
+  "run_id": "gate3_gz_res_close_r1",
+  "scenario": "corridor",
+  "mode": "robot_present",
+  "seed": 410,
+  "randomized_seed": true,
+  "sampled_variation": {
+    "scenario": "corridor",
+    "seed": 410,
+    "randomized": true,
+    "robot_start": [
+      -9.0565,
+      0.073,
+      0.0
+    ],
+    "robot_goal": [
+      9.0,
+      0.0,
+      0.0
+    ],
+    "baseline_park_pose": [
+      0.0,
+      5.0,
+      0.0
+    ],
+    "jitter": 0.0,
+    "humans": {
+      "agent1": {
+        "id": 1,
+        "start": [
+          8.8553,
+          -0.0515,
+          3.1415
+        ],
+        "goal": [
+          -9.0,
+          0.0
+        ],
+        "goal_radius": 0.5,
+        "desired_velocity": 0.516,
+        "completion_axis": "x",
+        "completion_threshold": -8.0
+      }
+    }
+  },
+  "jitter": 0.0,
+  "git_commit": "6ad3ae93d4248ff3a0d4460ecb0eebf2dddb3a11",
+  "nav2_params": {
+    "max_vel_x": 0.6,
+    "actuator_enabled": true,
+    "d_hat": 1.0,
+    "v_hat": 0.36
+  },
+  "sim_duration": 33.68000000000001,
+  "wall_duration": 126.49799013137817,
+  "mean_rtf": 0.27393408081754805,
+  "min_rtf": 0.0387458308988072,
+  "nav2_final_status": "SUCCEEDED",
+  "robot_final_pose": [
+    8.790016711585066,
+    0.05342118430969534
+  ],
+  "amcl_final_pose": [
+    8.656197972571162,
+    0.10151426423496465
+  ],
+  "amcl_final_error_m": 0.14219845023054825,
+  "dist_to_goal": 0.21667211252627733,
+  "min_robot_human_dist": 1.1688971531026777,
+  "contact_events": 0,
+  "first_encounter": {
+    "robot": [
+      -1.4151235953992582,
+      1.0981931310198187
+    ],
+    "human": [
+      1.337472516253802,
+      -0.011928050377666536
+    ],
+    "distance": 2.9680219661038385
+  },
+  "human_logging_start_relative": 0.0,
+  "doorway_interaction": "pass",
+  "online_encounters": [
+    {
+      "encounter_id": "enc_0001",
+      "agent_name": "agent1",
+      "observed_user_id": "res_close",
+      "id_confidence": 0.8101,
+      "id_reliable": true,
+      "context_tag": "corridor",
+      "is_constrained": false,
+      "bottleneck_name": "",
+      "t_start": 16.669,
+      "t_end": 22.303,
+      "duration_s": 5.634,
+      "d_min_m": 1.1689,
+      "v_close_max_mps": 0.3598,
+      "contact_occurred": false,
+      "frontal_time_s": 1.006,
+      "oblique_time_s": 1.711,
+      "rear_time_s": 3.018,
+      "bearing_at_min_deg": -93.36,
+      "entry_human_speed_mps": 0.5159,
+      "max_online_lat_dev_m": 0.0674,
+      "max_online_ang_dev_deg": 6.54,
+      "min_speed_ratio": 0.9692,
+      "observed_reaction": false,
+      "reaction_cues": []
+    }
+  ],
+  "ground_truth_reaction_audit": {
+    "t": 36.0,
+    "active_states": {
+      "agent1": {
+        "active": false,
+        "triggered_in_encounter": false,
+        "force_scale": 0.0,
+        "speed_scale": 1.0,
+        "lateral_sign": -1.0,
+        "p_react": 0.09975048911968513,
+        "z_peak": 0.0
+      }
+    },
+    "completed_history": [
+      {
+        "agent_name": "agent1",
+        "resident_id": "res_close",
+        "profile_key": "lit_close",
+        "t_end": 22.25,
+        "z_peak": 0.0,
+        "p_peak": 0.0998,
+        "latent_u": 0.4086,
+        "ground_truth_reacted": false
+      }
+    ]
+  },
+  "profiles": {
+    "sensitive": {
+      "profile_name": "Sensitive",
+      "total_contact_events": 0,
+      "total_proxemics_violation_time": 0.5030000000000001,
+      "total_approach_violation_time": 2.6159999999999997,
+      "total_angular_violation_time": 0.0,
+      "any_irregularity_violated": false,
+      "human_results": {
+        "agent1": {
+          "min_distance": 1.1688971531026777,
+          "contact_events": 0,
+          "proxemics_violation_time": 0.5030000000000001,
+          "max_approach_speed": 0.35980518808874407,
+          "approach_violation_time": 2.6159999999999997,
+          "detour_ratio": 0.0,
+          "angular_violation_time": 0.0,
+          "max_angular_deviation_deg": 0.0,
+          "max_lateral_deviation_m": 0.0,
+          "frontal_interaction_time": 1.0060000000000002,
+          "oblique_interaction_time": 1.7109999999999985,
+          "rear_interaction_time": 2.6159999999999997,
+          "bearing_at_min_dist_deg": -92.8468358757899,
+          "proxemics_violated": true,
+          "approach_violated": true,
+          "irregularity_violated": false,
+          "contact_violated": false,
+          "overall_violated": true
+        }
+      }
+    },
+    "balanced": {
+      "profile_name": "Balanced",
+      "total_contact_events": 0,
+      "total_proxemics_violation_time": 0.0,
+      "total_approach_violation_time": 2.5159999999999982,
+      "total_angular_violation_time": 0.0,
+      "any_irregularity_violated": false,
+      "human_results": {
+        "agent1": {
+          "min_distance": 1.1688971531026777,
+          "contact_events": 0,
+          "proxemics_violation_time": 0.0,
+          "max_approach_speed": 0.35980518808874407,
+          "approach_violation_time": 2.5159999999999982,
+          "detour_ratio": 0.0,
+          "angular_violation_time": 0.0,
+          "max_angular_deviation_deg": 0.0,
+          "max_lateral_deviation_m": 0.0,
+          "frontal_interaction_time": 1.0060000000000002,
+          "oblique_interaction_time": 1.7109999999999985,
+          "rear_interaction_time": 2.6159999999999997,
+          "bearing_at_min_dist_deg": -92.8468358757899,
+          "proxemics_violated": false,
+          "approach_violated": true,
+          "irregularity_violated": false,
+          "contact_violated": false,
+          "overall_violated": true
+        }
+      }
+    },
+    "tolerant": {
+      "profile_name": "Tolerant",
+      "total_contact_events": 0,
+      "total_proxemics_violation_time": 0.0,
+      "total_approach_violation_time": 2.314,
+      "total_angular_violation_time": 0.0,
+      "any_irregularity_violated": false,
+      "human_results": {
+        "agent1": {
+          "min_distance": 1.1688971531026777,
+          "contact_events": 0,
+          "proxemics_violation_time": 0.0,
+          "max_approach_speed": 0.35980518808874407,
+          "approach_violation_time": 2.314,
+          "detour_ratio": 0.0,
+          "angular_violation_time": 0.0,
+          "max_angular_deviation_deg": 0.0,
+          "max_lateral_deviation_m": 0.0,
+          "frontal_interaction_time": 1.0060000000000002,
+          "oblique_interaction_time": 1.7109999999999985,
+          "rear_interaction_time": 2.6159999999999997,
+          "bearing_at_min_dist_deg": -92.8468358757899,
+          "proxemics_violated": false,
+          "approach_violated": true,
+          "irregularity_violated": false,
+          "contact_violated": false,
+          "overall_violated": true
+        }
+      }
+    },
+    "lit_close": {
+      "profile_name": "Lit-Close",
+      "total_contact_events": 0,
+      "total_proxemics_violation_time": 0.0,
+      "total_approach_violation_time": 0.0,
+      "total_angular_violation_time": 0.0,
+      "any_irregularity_violated": false,
+      "human_results": {
+        "agent1": {
+          "min_distance": 1.1688971531026777,
+          "contact_events": 0,
+          "proxemics_violation_time": 0.0,
+          "max_approach_speed": 0.35980518808874407,
+          "approach_violation_time": 0.0,
+          "detour_ratio": 0.0,
+          "angular_violation_time": 0.0,
+          "max_angular_deviation_deg": 0.0,
+          "max_lateral_deviation_m": 0.0,
+          "frontal_interaction_time": 1.0060000000000002,
+          "oblique_interaction_time": 1.7109999999999985,
+          "rear_interaction_time": 2.6159999999999997,
+          "bearing_at_min_dist_deg": -92.8468358757899,
+          "proxemics_violated": false,
+          "approach_violated": false,
+          "irregularity_violated": false,
+          "contact_violated": false,
+          "overall_violated": false
+        }
+      }
+    },
+    "lit_acq": {
+      "profile_name": "Lit-Acquaintance",
+      "total_contact_events": 0,
+      "total_proxemics_violation_time": 0.0,
+      "total_approach_violation_time": 0.0,
+      "total_angular_violation_time": 0.0,
+      "any_irregularity_violated": false,
+      "human_results": {
+        "agent1": {
+          "min_distance": 1.1688971531026777,
+          "contact_events": 0,
+          "proxemics_violation_time": 0.0,
+          "max_approach_speed": 0.35980518808874407,
+          "approach_violation_time": 0.0,
+          "detour_ratio": 0.0,
+          "angular_violation_time": 0.0,
+          "max_angular_deviation_deg": 0.0,
+          "max_lateral_deviation_m": 0.0,
+          "frontal_interaction_time": 1.0060000000000002,
+          "oblique_interaction_time": 1.7109999999999985,
+          "rear_interaction_time": 2.6159999999999997,
+          "bearing_at_min_dist_deg": -92.8468358757899,
+          "proxemics_violated": false,
+          "approach_violated": false,
+          "irregularity_violated": false,
+          "contact_violated": false,
+          "overall_violated": false
+        }
+      }
+    },
+    "lit_hall": {
+      "profile_name": "Lit-Hall",
+      "total_contact_events": 0,
+      "total_proxemics_violation_time": 0.5030000000000001,
+      "total_approach_violation_time": 2.314,
+      "total_angular_violation_time": 0.0,
+      "any_irregularity_violated": false,
+      "human_results": {
+        "agent1": {
+          "min_distance": 1.1688971531026777,
+          "contact_events": 0,
+          "proxemics_violation_time": 0.5030000000000001,
+          "max_approach_speed": 0.35980518808874407,
+          "approach_violation_time": 2.314,
+          "detour_ratio": 0.0,
+          "angular_violation_time": 0.0,
+          "max_angular_deviation_deg": 0.0,
+          "max_lateral_deviation_m": 0.0,
+          "frontal_interaction_time": 1.0060000000000002,
+          "oblique_interaction_time": 1.7109999999999985,
+          "rear_interaction_time": 2.6159999999999997,
+          "bearing_at_min_dist_deg": -92.8468358757899,
+          "proxemics_violated": true,
+          "approach_violated": true,
+          "irregularity_violated": false,
+          "contact_violated": false,
+          "overall_violated": true
+        }
+      }
+    },
+    "lit_stranger": {
+      "profile_name": "Lit-Stranger",
+      "total_contact_events": 0,
+      "total_proxemics_violation_time": 1.3079999999999998,
+      "total_approach_violation_time": 2.314,
+      "total_angular_violation_time": 0.0,
+      "any_irregularity_violated": false,
+      "human_results": {
+        "agent1": {
+          "min_distance": 1.1688971531026777,
+          "contact_events": 0,
+          "proxemics_violation_time": 1.3079999999999998,
+          "max_approach_speed": 0.35980518808874407,
+          "approach_violation_time": 2.314,
+          "detour_ratio": 0.0,
+          "angular_violation_time": 0.0,
+          "max_angular_deviation_deg": 0.0,
+          "max_lateral_deviation_m": 0.0,
+          "frontal_interaction_time": 1.0060000000000002,
+          "oblique_interaction_time": 1.7109999999999985,
+          "rear_interaction_time": 2.6159999999999997,
+          "bearing_at_min_dist_deg": -92.8468358757899,
+          "proxemics_violated": true,
+          "approach_violated": true,
+          "irregularity_violated": false,
+          "contact_violated": false,
+          "overall_violated": true
+        }
+      }
+    }
+  }
+}
